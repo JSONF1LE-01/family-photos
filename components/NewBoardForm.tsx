@@ -2,36 +2,48 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { useStore } from "@/lib/store";
+import { api, editTokens } from "@/lib/store";
 
 export function NewBoardForm({ onDone, defaultPrivate = false }: { onDone: () => void; defaultPrivate?: boolean }) {
-  const { createBoard } = useStore();
   const router = useRouter();
+  const [busy, setBusy] = useState(false);
   const [isPrivate, setPrivate] = useState(defaultPrivate);
   const [error, setError] = useState("");
 
   return (
     <form
       className="form"
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault();
         const f = new FormData(e.currentTarget);
         const name = String(f.get("name") || "").trim();
         const password = String(f.get("password") || "");
         if (!name) return setError("Give the board a name.");
         if (isPrivate && password.length < 8) return setError("Private boards need a password of at least 8 characters.");
-        const b = createBoard({
-          name,
-          description: String(f.get("description") || ""),
-          createdBy: String(f.get("by") || "").trim() || "Someone",
-          visibility: isPrivate ? "private" : "public",
-          password: isPrivate ? password : undefined,
-        });
-        onDone();
-        router.push(`/boards/${b.slug}`);
+        setBusy(true);
+        setError("");
+        try {
+          const r = await api<{ slug: string; editToken: string }>("/api/boards", {
+            method: "POST",
+            json: {
+              name,
+              description: String(f.get("description") || ""),
+              createdByName: String(f.get("by") || "").trim(),
+              visibility: isPrivate ? "private" : "public",
+              password: isPrivate ? password : undefined,
+            },
+          });
+          editTokens.set(r.slug, r.editToken);
+          onDone();
+          router.push(`/boards/${r.slug}`);
+          router.refresh();
+        } catch (err) {
+          setError((err as Error).message);
+          setBusy(false);
+        }
       }}
     >
-      <label>Board name<input name="name" autoFocus placeholder="Christmas cards" /></label>
+      <label>Board name<input name="name" autoFocus placeholder="Christmas cards" maxLength={60} /></label>
       <label><span className="label-row">Description <span className="optional">optional</span></span><textarea name="description" rows={2} /></label>
       <label>Your name<input name="by" placeholder="So family knows who made it" /></label>
       <fieldset className="visibility">
@@ -46,12 +58,12 @@ export function NewBoardForm({ onDone, defaultPrivate = false }: { onDone: () =>
         </label>
       </fieldset>
       {isPrivate && (
-        <label>Password<input name="password" type="password" autoComplete="new-password" minLength={8} placeholder="At least 8 characters" /></label>
+        <label>Password<input name="password" type="password" autoComplete="new-password" placeholder="At least 8 characters" /></label>
       )}
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="form-actions">
         <button type="button" className="btn btn-quiet" onClick={onDone}>Cancel</button>
-        <button type="submit" className="btn btn-accent">Create board</button>
+        <button type="submit" className="btn btn-accent" disabled={busy}>{busy ? "Creating…" : "Create board"}</button>
       </div>
     </form>
   );

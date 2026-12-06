@@ -285,3 +285,15 @@ button.tile-hit { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Backend-era additions */
+.nav-button { border: 0; background: none; cursor: pointer; font: inherit; }
+.btn-danger-quiet { background: transparent; border-color: transparent; color: var(--danger); padding: 0; height: auto; margin-top: 24px; }
+.btn-danger-quiet:hover { text-decoration: underline; border-color: transparent; }
+.link-button { border: 0; background: none; padding: 0; font: inherit; cursor: pointer; text-decoration: underline; color: var(--pine); }
+.link-button.danger { color: var(--danger); }
+.form-error.small { font-size: 0.875rem; margin-top: 6px; }
+.upload-list li.is-done .meta { color: var(--pine); }
+.tile { background: #e3e7ea; border-radius: var(--radius-sm); }
+.tile-hit img { height: 100%; object-fit: cover; }
+.empty a { color: var(--pine); font-weight: 550; }

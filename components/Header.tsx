@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 
 const links = [
   { href: "/", label: "Photos" },
@@ -10,8 +10,9 @@ const links = [
   { href: "/upload", label: "Upload" },
 ];
 
-export function Header() {
+export function Header({ isAdmin }: { isAdmin: boolean }) {
   const path = usePathname();
+  const router = useRouter();
   const active = (href: string) => (href === "/" ? path === "/" || path.startsWith("/photo") : path.startsWith(href));
   return (
     <header className="site-header">
@@ -22,6 +23,15 @@ export function Header() {
             {l.label}
           </Link>
         ))}
+        {isAdmin && (
+          <button
+            type="button"
+            className="nav-link nav-button"
+            onClick={async () => { await fetch("/api/admin/logout", { method: "POST" }); router.refresh(); }}
+          >
+            Sign out
+          </button>
+        )}
       </nav>
     </header>
   );

@@ -1,74 +1,33 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { Board, seedBoards } from "./data";
+import { createContext, useContext, useMemo, useState } from "react";
+import type { Photo } from "./types";
 
 type Store = {
-  boards: Board[];
-  createBoard: (b: Omit<Board, "slug" | "photoIds">, photoIds?: string[]) => Board;
-  setOnBoard: (slug: string, photoIds: string[], on: boolean) => void;
-  unlocked: Set<string>;
-  unlock: (slug: string, password: string) => boolean;
-  selected: string[];
-  toggleSelected: (id: string) => void;
-  selectMany: (ids: string[]) => void;
+  selected: Photo[];
+  toggleSelected: (p: Photo) => void;
+  selectMany: (ps: Photo[]) => void;
   clearSelected: () => void;
   selecting: boolean;
   setSelecting: (v: boolean) => void;
+  isAdmin: boolean;
 };
 
 const Ctx = createContext<Store | null>(null);
-const KEY = "photos-prototype-boards";
 
-const slugify = (s: string) =>
-  s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || "board";
-
-export function StoreProvider({ children }: { children: React.ReactNode }) {
-  const [boards, setBoards] = useState<Board[]>(seedBoards);
-  const [unlocked, setUnlocked] = useState<Set<string>>(new Set());
-  const [selected, setSelected] = useState<string[]>([]);
-  const [selecting, setSelecting] = useState(false);
-
-  useEffect(() => {
-    const saved = localStorage.getItem(KEY);
-    if (saved) setBoards(JSON.parse(saved));
-  }, []);
-
-  const save = useCallback((next: Board[]) => {
-    setBoards(next);
-    localStorage.setItem(KEY, JSON.stringify(next));
-  }, []);
+export function StoreProvider({ children, isAdmin }: { children: React.ReactNode; isAdmin: boolean }) {
+  const [selected, setSelected] = useState<Photo[]>([]);
+  const [selecting, setSelectingState] = useState(false);
 
   const value = useMemo<Store>(() => ({
-    boards,
-    createBoard: (b, photoIds = []) => {
-      let slug = slugify(b.name);
-      while (boards.some((x) => x.slug === slug)) slug += "-2";
-      const board: Board = { ...b, slug, photoIds: [...photoIds] };
-      save([...boards, board]);
-      if (board.visibility === "private") setUnlocked((u) => new Set(u).add(slug));
-      return board;
-    },
-    setOnBoard: (slug, ids, on) =>
-      save(boards.map((b) => b.slug !== slug ? b : {
-        ...b,
-        photoIds: on
-          ? Array.from(new Set([...b.photoIds, ...ids]))
-          : b.photoIds.filter((p) => !ids.includes(p)),
-      })),
-    unlocked,
-    unlock: (slug, password) => {
-      const ok = boards.find((b) => b.slug === slug)?.password === password;
-      if (ok) setUnlocked((u) => new Set(u).add(slug));
-      return ok;
-    },
     selected,
-    toggleSelected: (id) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id])),
-    selectMany: (ids) => setSelected((s) => Array.from(new Set([...s, ...ids]))),
+    toggleSelected: (p) => setSelected((s) => (s.some((x) => x.id === p.id) ? s.filter((x) => x.id !== p.id) : [...s, p])),
+    selectMany: (ps) => setSelected((s) => [...s, ...ps.filter((p) => !s.some((x) => x.id === p.id))]),
     clearSelected: () => setSelected([]),
     selecting,
-    setSelecting: (v) => { setSelecting(v); if (!v) setSelected([]); },
-  }), [boards, unlocked, selected, selecting, save]);
+    setSelecting: (v) => { setSelectingState(v); if (!v) setSelected([]); },
+    isAdmin,
+  }), [selected, selecting, isAdmin]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
@@ -77,4 +36,27 @@ export function useStore() {
   const s = useContext(Ctx);
   if (!s) throw new Error("useStore must be used inside StoreProvider");
   return s;
+}
+
+/** Edit links for boards made in this browser. Until accounts exist, this is how a creator proves a board is theirs. */
+const TOKENS = "board-edit-tokens";
+export const editTokens = {
+  get: (slug: string): string | null => {
+    try { return JSON.parse(localStorage.getItem(TOKENS) || "{}")[slug] ?? null; } catch { return null; }
+  },
+  set: (slug: string, token: string) => {
+    const all = JSON.parse(localStorage.getItem(TOKENS) || "{}");
+    localStorage.setItem(TOKENS, JSON.stringify({ ...all, [slug]: token }));
+  },
+};
+
+export async function api<T = unknown>(url: string, init?: RequestInit & { json?: unknown }): Promise<T> {
+  const res = await fetch(url, {
+    ...init,
+    headers: { ...(init?.json !== undefined ? { "Content-Type": "application/json" } : {}), ...init?.headers },
+    body: init?.json !== undefined ? JSON.stringify(init.json) : init?.body,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Something went wrong. Try again.");
+  return data as T;
 }
