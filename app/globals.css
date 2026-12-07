@@ -297,3 +297,11 @@ button.tile-hit { cursor: pointer; }
 .tile { background: #e3e7ea; border-radius: var(--radius-sm); }
 .tile-hit img { height: 100%; object-fit: cover; }
 .empty a { color: var(--pine); font-weight: 550; }
+.storage-check { margin-top: 48px; padding-top: 28px; border-top: 1px solid var(--line); width: 100%; text-align: left; }
+.storage-check h2 { font-size: 1.25rem; margin: 0 0 6px; }
+.gate.admin .storage-check p { margin-bottom: 14px; }
+.check-list { list-style: none; padding: 0; margin: 16px 0 0; display: flex; flex-direction: column; gap: 8px; font-size: 0.9375rem; }
+.check-list li.ok { color: var(--pine-dark); }
+.check-list li.bad { color: var(--danger); }
+.check-list .meta { display: block; overflow-wrap: anywhere; }
+.check-list a { color: var(--pine); font-weight: 550; }

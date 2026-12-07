@@ -1,0 +1,65 @@
+# Photo storage for the family photo site, as a TrueNAS custom app.
+# TrueNAS: Apps > Discover Apps > ⋮ > Install via YAML, paste this whole file.
+#
+# Before pasting, replace the three values marked CHANGE ME:
+#   1. /mnt/tank          -> your pool's path, if your pool isn't called "tank" (4 places)
+#   2. TS_AUTHKEY         -> an auth key from https://login.tailscale.com/admin/settings/keys
+#   3. rpc_secret         -> 64 hex characters: run `openssl rand -hex 32` in the TrueNAS shell
+#
+# What runs:
+#   garage    - S3-compatible storage; photos are files on your ZFS dataset
+#   tailscale - joins your tailnet as "photos-s3" and publishes Garage on the internet
+#               with Tailscale Funnel at https://photos-s3.<your-tailnet>.ts.net
+#               (needed because Vercel and your family's phones aren't on your tailnet)
+
+services:
+  tailscale:
+    image: tailscale/tailscale:stable
+    hostname: photos-s3
+    restart: unless-stopped
+    environment:
+      TS_AUTHKEY: "tskey-auth-CHANGE-ME"
+      TS_HOSTNAME: photos-s3
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: "true"
+      TS_SERVE_CONFIG: /config/serve.json
+    volumes:
+      - /mnt/tank/photosite/tailscale:/var/lib/tailscale # CHANGE ME if your pool isn't "tank"
+    configs:
+      - source: serve
+        target: /config/serve.json
+
+  garage:
+    image: dxflrs/garage:v2.1.0
+    restart: unless-stopped
+    # Shares the tailscale container's network, so Funnel can reach Garage on 127.0.0.1:3900.
+    network_mode: service:tailscale
+    depends_on: [tailscale]
+    volumes:
+      - /mnt/tank/photosite/garage-meta:/var/lib/garage/meta # CHANGE ME if your pool isn't "tank"
+      - /mnt/tank/photosite/garage-data:/var/lib/garage/data # CHANGE ME if your pool isn't "tank"
+    configs:
+      - source: garage
+        target: /etc/garage.toml
+
+configs:
+  serve:
+    content: |
+      {
+        "TCP": { "443": { "HTTPS": true } },
+        "Web": { "$${TS_CERT_DOMAIN}:443": { "Handlers": { "/": { "Proxy": "http://127.0.0.1:3900" } } } },
+        "AllowFunnel": { "$${TS_CERT_DOMAIN}:443": true }
+      }
+  garage:
+    content: |
+      metadata_dir = "/var/lib/garage/meta"
+      data_dir = "/var/lib/garage/data"
+      db_engine = "sqlite"
+      replication_factor = 1
+      rpc_bind_addr = "0.0.0.0:3901"
+      rpc_public_addr = "127.0.0.1:3901"
+      rpc_secret = "CHANGE-ME-64-HEX-CHARACTERS"
+
+      [s3_api]
+      s3_region = "garage"
+      api_bind_addr = "0.0.0.0:3900"
