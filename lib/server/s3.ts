@@ -15,6 +15,9 @@ export function s3() {
     // R2 and Garage don't need the newer default checksums; turning them off keeps presigned PUTs simple.
     requestChecksumCalculation: "WHEN_REQUIRED",
     responseChecksumValidation: "WHEN_REQUIRED",
+    // Fail fast with a clear error when the home server can't be reached, instead of hanging.
+    maxAttempts: 2,
+    requestHandler: { connectionTimeout: 5_000, requestTimeout: 30_000 },
   });
   return client;
 }
