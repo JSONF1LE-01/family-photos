@@ -1,5 +1,5 @@
 import "server-only";
-import { DeleteObjectsCommand, GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { DeleteObjectsCommand, GetBucketCorsCommand, GetObjectCommand, PutBucketCorsCommand, HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import type { Readable } from "node:stream";
 import { env } from "./env";
@@ -63,4 +63,26 @@ export async function put(key: string, body: Buffer, contentType: string) {
 export async function remove(keys: string[]) {
   if (!keys.length) return;
   await s3().send(new DeleteObjectsCommand({ Bucket: bucket(), Delete: { Objects: keys.map((Key) => ({ Key })) } }));
+}
+
+/**
+ * Browsers upload straight to the bucket, so the bucket must allow this site's address (CORS).
+ * Adds the address the first time it's seen, keeping any addresses already allowed.
+ */
+const corsReady = new Set<string>();
+export async function ensureCors(origin: string) {
+  if (corsReady.has(origin)) return;
+  let origins: string[] = [];
+  try {
+    const cur = await s3().send(new GetBucketCorsCommand({ Bucket: bucket() }));
+    origins = cur.CORSRules?.flatMap((r) => r.AllowedOrigins ?? []) ?? [];
+  } catch { /* no CORS set yet */ }
+  if (!origins.includes(origin) && !origins.includes("*")) {
+    origins = [...new Set([...origins, origin, "http://localhost:3000"])];
+    await s3().send(new PutBucketCorsCommand({
+      Bucket: bucket(),
+      CORSConfiguration: { CORSRules: [{ AllowedOrigins: origins, AllowedMethods: ["PUT", "GET", "HEAD"], AllowedHeaders: ["*"], MaxAgeSeconds: 3600 }] },
+    }));
+  }
+  corsReady.add(origin);
 }

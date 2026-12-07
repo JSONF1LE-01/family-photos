@@ -5,7 +5,7 @@ import { MAX_UPLOAD_BYTES } from "@/lib/types";
 import { canUseBoard, getBoard } from "@/lib/server/boards";
 import { body, fail } from "@/lib/server/http";
 import { allow } from "@/lib/server/rate";
-import { presignPut } from "@/lib/server/s3";
+import { ensureCors, presignPut } from "@/lib/server/s3";
 import { clientIp, isAdmin } from "@/lib/server/session";
 
 const Input = z.object({
@@ -31,6 +31,13 @@ export async function POST(req: Request) {
   for (const f of input.files) {
     if (!["image/jpeg", "image/png"].includes(f.type)) return fail(400, `${f.name} isn't a JPG or PNG.`);
     if (f.size > MAX_UPLOAD_BYTES) return fail(400, `${f.name} is over 50 MB.`);
+  }
+
+  try {
+    await ensureCors(req.headers.get("origin") ?? new URL(req.url).origin);
+  } catch (e) {
+    console.error("storage unreachable", e);
+    return fail(502, "Can't reach the photo storage right now. Check that the TrueNAS server is on.");
   }
 
   const uploads = await Promise.all(input.files.map(async (f) => {

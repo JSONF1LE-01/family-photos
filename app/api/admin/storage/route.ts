@@ -1,7 +1,7 @@
-import { DeleteObjectCommand, GetObjectCommand, PutBucketCorsCommand, PutObjectCommand } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { NextResponse } from "next/server";
 import { fail } from "@/lib/server/http";
-import { bucket, s3 } from "@/lib/server/s3";
+import { bucket, ensureCors, s3 } from "@/lib/server/s3";
 import { isAdmin } from "@/lib/server/session";
 
 /**
@@ -24,10 +24,7 @@ export async function POST(req: Request) {
       if ((await r.Body!.transformToString()) !== "ok") throw new Error("The file came back different.");
     }))
     && (await run("Delete the test file", () => s3().send(new DeleteObjectCommand({ Bucket: bucket(), Key: key }))))
-    && (await run(`Allow uploads from ${origin}`, () => s3().send(new PutBucketCorsCommand({
-      Bucket: bucket(),
-      CORSConfiguration: { CORSRules: [{ AllowedOrigins: [origin, "http://localhost:3000"], AllowedMethods: ["PUT", "GET", "HEAD"], AllowedHeaders: ["*"], MaxAgeSeconds: 3600 }] },
-    }))));
+    && (await run(`Allow uploads from ${origin}`, () => ensureCors(origin)));
 
   return NextResponse.json({ ok: steps.every((s) => s.ok), steps });
 }
