@@ -14,7 +14,8 @@ if (!origins.length) {
 await s3().send(new PutBucketCorsCommand({
   Bucket: bucket(),
   CORSConfiguration: {
-    CORSRules: [{ AllowedOrigins: origins, AllowedMethods: ["PUT", "GET", "HEAD"], AllowedHeaders: ["*"], MaxAgeSeconds: 3600 }],
+    // One rule per address: Garage echoes a rule's whole origin list, and browsers only accept a single origin.
+    CORSRules: origins.map((o) => ({ AllowedOrigins: [o], AllowedMethods: ["PUT", "GET", "HEAD"], AllowedHeaders: ["*"], MaxAgeSeconds: 3600 })),
   },
 }));
 console.log(`CORS set on ${bucket()} for: ${origins.join(", ")}`);

@@ -73,15 +73,18 @@ const corsReady = new Set<string>();
 export async function ensureCors(origin: string) {
   if (corsReady.has(origin)) return;
   let origins: string[] = [];
+  let oneEach = true;
   try {
-    const cur = await s3().send(new GetBucketCorsCommand({ Bucket: bucket() }));
-    origins = cur.CORSRules?.flatMap((r) => r.AllowedOrigins ?? []) ?? [];
+    const rules = (await s3().send(new GetBucketCorsCommand({ Bucket: bucket() }))).CORSRules ?? [];
+    origins = rules.flatMap((r) => r.AllowedOrigins ?? []);
+    oneEach = rules.every((r) => r.AllowedOrigins?.length === 1);
   } catch { /* no CORS set yet */ }
-  if (!origins.includes(origin) && !origins.includes("*")) {
+  if (!origins.includes(origin) || !oneEach) {
     origins = [...new Set([...origins, origin, "http://localhost:3000"])];
     await s3().send(new PutBucketCorsCommand({
       Bucket: bucket(),
-      CORSConfiguration: { CORSRules: [{ AllowedOrigins: origins, AllowedMethods: ["PUT", "GET", "HEAD"], AllowedHeaders: ["*"], MaxAgeSeconds: 3600 }] },
+      // One rule per address: Garage echoes a rule's whole origin list, and browsers only accept a single origin.
+      CORSConfiguration: { CORSRules: origins.map((o) => ({ AllowedOrigins: [o], AllowedMethods: ["PUT", "GET", "HEAD"], AllowedHeaders: ["*"], MaxAgeSeconds: 3600 })) },
     }));
   }
   corsReady.add(origin);
