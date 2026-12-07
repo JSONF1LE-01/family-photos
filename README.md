@@ -31,13 +31,20 @@ A photo site for family and friends: browse, download one photo or a zip of many
 
 ### 3. Let browsers upload to the bucket
 
-Uploads go straight from the browser to R2, so the bucket needs to allow your site's address. On your computer:
+Uploads go straight from the browser to R2, so the bucket needs to allow your site's address. In Cloudflare, open the bucket > **Settings** > **CORS Policy** > **Add CORS policy**, and paste (with your real Vercel address):
 
-```bash
-npm install
-cp .env.example .env.local   # fill in the same values as on Vercel
-npm run setup:bucket -- https://your-site.vercel.app http://localhost:3000
+```json
+[
+  {
+    "AllowedOrigins": ["https://your-site.vercel.app"],
+    "AllowedMethods": ["PUT", "GET", "HEAD"],
+    "AllowedHeaders": ["*"],
+    "MaxAgeSeconds": 3600
+  }
+]
 ```
+
+(Or from a computer with the repo: `npm run setup:bucket -- https://your-site.vercel.app`.)
 
 ### 4. Add your photos
 
