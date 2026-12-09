@@ -337,3 +337,7 @@ button.tile-hit { cursor: pointer; }
 .feed-col { list-style: none; margin: 0; padding: 0; min-width: 0; }
 @media (max-width: 640px) { .feed { gap: 6px; } .feed-col .tile { margin-bottom: 6px; } .feed-col .tile-title { display: none; } }
 @media (hover: none) { .feed .tile-actions { display: none; } }
+
+/* Photos still loading, or that couldn't load after a few tries, show a quiet box instead of a broken icon */
+.tile-hit, .cover { background: #e3e7ea; }
+img[data-failed] { visibility: hidden; }

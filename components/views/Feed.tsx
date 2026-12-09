@@ -9,6 +9,7 @@ import { Preview } from "@/components/Preview";
 import { SaveToBoard } from "@/components/SaveToBoard";
 import { useStore } from "@/lib/store";
 import { img, type FeedItem } from "@/lib/types";
+import { Img } from "@/components/Img";
 
 const warm = new Set<string>();
 /** Start fetching the big version when someone hovers, so the preview opens sharp. */
@@ -76,8 +77,7 @@ export function Feed({ items }: { items: FeedItem[] }) {
               <li key={p.id} className={`tile${isSel ? " is-selected" : ""}${saving === p.id ? " is-open" : ""}`} style={{ aspectRatio: `${p.width} / ${p.height}` }}>
                 {selecting ? (
                   <button type="button" className="tile-hit" aria-pressed={isSel} aria-label={`Select ${p.title}`} onClick={() => toggleSelected(p)}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={img.thumb(p.id)} alt={p.title} width={p.width} height={p.height} loading={n < 8 ? "eager" : "lazy"} decoding="async" />
+                    <Img src={img.thumb(p.id)} alt={p.title} width={p.width} height={p.height} loading={n < 8 ? "eager" : "lazy"} decoding="async" />
                     <span className="tile-check">{isSel && <CheckIcon />}</span>
                   </button>
                 ) : (
@@ -85,8 +85,7 @@ export function Feed({ items }: { items: FeedItem[] }) {
                     <button type="button" className="tile-hit" aria-label={`Preview ${p.title}`}
                       onMouseEnter={() => prefetch(p.id)} onFocus={() => prefetch(p.id)}
                       onClick={() => setOpen(order.get(p.id)!)}>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={img.thumb(p.id)} alt={p.title} width={p.width} height={p.height} loading={n < 8 ? "eager" : "lazy"} decoding="async" />
+                      <Img src={img.thumb(p.id)} alt={p.title} width={p.width} height={p.height} loading={n < 8 ? "eager" : "lazy"} decoding="async" />
                     </button>
                     <div className="tile-actions">
                       <button type="button" className="icon-btn" aria-label={`Save ${p.title} to a board`} onClick={() => setSaving(saving === p.id ? null : p.id)}><SaveIcon /></button>

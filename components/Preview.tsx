@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { formatBytes, img, type FeedPhoto } from "@/lib/types";
 import { ChevronLeft, ChevronRight, CloseIcon, DownloadIcon, SaveIcon } from "./Icons";
 import { SaveToBoard } from "./SaveToBoard";
+import { Img } from "./Img";
 
 /** Large in-page look at one photo, so people can decide if they want it without leaving the feed. */
 export function Preview({ list, index, onIndex, onClose }: { list: FeedPhoto[]; index: number; onIndex: (i: number) => void; onClose: () => void }) {
@@ -42,8 +43,7 @@ export function Preview({ list, index, onIndex, onClose }: { list: FeedPhoto[]; 
       <div className="preview" role="dialog" aria-modal="true" aria-label={photo.title}>
         <div className="preview-stage">
           {list.length > 1 && <button type="button" className="nav-arrow left" aria-label="Previous photo" onClick={() => go(-1)}><ChevronLeft /></button>}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img key={photo.id} src={img.web(photo.id)} alt={photo.title} width={photo.width} height={photo.height} className="preview-img"
+          <Img key={photo.id} src={img.web(photo.id)} alt={photo.title} width={photo.width} height={photo.height} className="preview-img"
             style={{ backgroundImage: `url(${img.thumb(photo.id)})` }} />
           {list.length > 1 && <button type="button" className="nav-arrow right" aria-label="Next photo" onClick={() => go(1)}><ChevronRight /></button>}
         </div>

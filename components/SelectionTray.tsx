@@ -5,6 +5,7 @@ import { useStore } from "@/lib/store";
 import { formatBytes, img } from "@/lib/types";
 import { DownloadIcon, SaveIcon } from "./Icons";
 import { SaveToBoard } from "./SaveToBoard";
+import { Img } from "./Img";
 
 const MAX_ZIP = 300;
 
@@ -23,8 +24,7 @@ export function SelectionTray() {
     <aside className="tray" aria-label="Selected photos">
       <div className="tray-stack" aria-hidden="true">
         {stack.map((p, i) => (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img key={p.id} src={img.thumb(p.id)} alt="" className="print" style={{ transform: `translateX(${i * 14}px) rotate(${tilt[i]}deg)`, zIndex: i }} />
+          <Img key={p.id} src={img.thumb(p.id)} alt="" className="print" style={{ transform: `translateX(${i * 14}px) rotate(${tilt[i]}deg)`, zIndex: i }} />
         ))}
       </div>
       <p className="tray-count" aria-live="polite">

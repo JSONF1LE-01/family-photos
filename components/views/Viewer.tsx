@@ -7,6 +7,7 @@ import { ChevronLeft, ChevronRight, CloseIcon, DownloadIcon, SaveIcon } from "@/
 import { SaveToBoard } from "@/components/SaveToBoard";
 import { api, useStore } from "@/lib/store";
 import { formatBytes, img, type Photo } from "@/lib/types";
+import { Img } from "@/components/Img";
 
 export function Viewer({ photo, list, board }: { photo: Photo; list: Photo[]; board: { slug: string; name: string } | null }) {
   const router = useRouter();
@@ -33,8 +34,7 @@ export function Viewer({ photo, list, board }: { photo: Photo; list: Photo[]; bo
     <div className="viewer">
       <div className="viewer-stage">
         {list.length > 1 && <Link href={`/photo/${prev.id}${q}`} replace className="nav-arrow left" aria-label="Previous photo"><ChevronLeft /></Link>}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img key={photo.id} src={img.web(photo.id)} alt={photo.title} width={photo.width} height={photo.height} className="viewer-img" />
+        <Img key={photo.id} src={img.web(photo.id)} alt={photo.title} width={photo.width} height={photo.height} className="viewer-img" />
         {list.length > 1 && <Link href={`/photo/${next.id}${q}`} replace className="nav-arrow right" aria-label="Next photo"><ChevronRight /></Link>}
       </div>
       <aside className="viewer-info">

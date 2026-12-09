@@ -6,10 +6,10 @@ import { useStore } from "@/lib/store";
 import { img, type Photo } from "@/lib/types";
 import { CheckIcon, DownloadIcon, SaveIcon } from "./Icons";
 import { SaveToBoard } from "./SaveToBoard";
+import { Img } from "./Img";
 
 function Thumb({ p, eager }: { p: Photo; eager: boolean }) {
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src={img.thumb(p.id)} alt={p.title} width={p.width} height={p.height} loading={eager ? "eager" : "lazy"} decoding="async" />;
+  return <Img src={img.thumb(p.id)} alt={p.title} width={p.width} height={p.height} loading={eager ? "eager" : "lazy"} decoding="async" />;
 }
 
 export function PhotoGrid({ photos, from, empty }: { photos: Photo[]; from?: string; empty?: string }) {

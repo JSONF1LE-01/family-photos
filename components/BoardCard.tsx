@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { img, type BoardSummary } from "@/lib/types";
+import { Img } from "./Img";
 
 export function BoardCard({ board }: { board: BoardSummary }) {
   const covers = board.covers;
@@ -8,8 +9,7 @@ export function BoardCard({ board }: { board: BoardSummary }) {
       <div className={`cover cover-${Math.max(1, covers.length)}`}>
         {covers.length === 0 && <span className="cover-empty">Empty board</span>}
         {covers.map((p) => (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img key={p.id} src={img.thumb(p.id)} alt="" loading="lazy" />
+          <Img key={p.id} src={img.thumb(p.id)} alt="" loading="lazy" />
         ))}
       </div>
       <h3>{board.name}</h3>
