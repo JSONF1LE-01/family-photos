@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
 const links = [
-  { href: "/", label: "Photos" },
+  { href: "/", label: "Home" },
+  { href: "/gallery", label: "Gallery" },
   { href: "/boards", label: "Boards" },
   { href: "/private", label: "Private boards" },
   { href: "/upload", label: "Upload" },
@@ -13,7 +14,7 @@ const links = [
 export function Header({ isAdmin }: { isAdmin: boolean }) {
   const path = usePathname();
   const router = useRouter();
-  const active = (href: string) => (href === "/" ? path === "/" || path.startsWith("/photo") : path.startsWith(href));
+  const active = (href: string) => (href === "/" ? path === "/" : href === "/gallery" ? path.startsWith("/gallery") || path.startsWith("/photo") : path.startsWith(href));
   return (
     <header className="site-header">
       <Link href="/" className="wordmark">Jason&rsquo;s photos</Link>

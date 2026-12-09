@@ -34,3 +34,7 @@ export const formatBytes = (n: number) =>
   n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`;
 
 export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
+
+/** One photo in the home feed, with the public board it came from when it's not in the main gallery. */
+export type FeedPhoto = { photo: Photo; board: { slug: string; name: string } | null; inGallery: boolean };
+export type FeedItem = { kind: "photo"; item: FeedPhoto } | { kind: "board"; board: BoardSummary };

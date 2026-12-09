@@ -226,7 +226,7 @@ export function UploadView({ boards, albums, isAdmin, initialBoard }: { boards: 
           {error && <p className="form-error" role="alert">{error}</p>}
           {finished && !failed.length && !running && target && (
             <p className="notice" role="status">
-              Done. <Link href={toGallery ? "/" : `/boards/${target}`}>{toGallery ? "See the gallery" : "See the board"}</Link>
+              Done. <Link href={toGallery ? "/gallery" : `/boards/${target}`}>{toGallery ? "See the gallery" : "See the board"}</Link>
             </p>
           )}
         </form>

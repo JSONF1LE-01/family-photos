@@ -16,7 +16,7 @@ export function Viewer({ photo, list, board }: { photo: Photo; list: Photo[]; bo
   const prev = list[(idx - 1 + list.length) % list.length];
   const next = list[(idx + 1) % list.length];
   const q = board ? `?from=${board.slug}` : "";
-  const back = board ? `/boards/${board.slug}` : "/";
+  const back = board ? `/boards/${board.slug}` : "/gallery";
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
