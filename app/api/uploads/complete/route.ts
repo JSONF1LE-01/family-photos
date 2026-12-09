@@ -7,7 +7,7 @@ import { ingest, RejectedUpload, toPhoto } from "@/lib/server/photos";
 import { getBuffer, remove } from "@/lib/server/s3";
 import { isAdmin } from "@/lib/server/session";
 
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 const Input = z.object({
   key: z.string().regex(/^incoming\/[0-9a-f-]{36}$/),

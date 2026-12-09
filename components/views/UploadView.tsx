@@ -7,7 +7,9 @@ import { api } from "@/lib/store";
 import { formatBytes, MAX_UPLOAD_BYTES } from "@/lib/types";
 
 type Status = "ready" | "uploading" | "processing" | "done" | "duplicate" | "failed";
-type Item = { key: string; file: File; url?: string; problem?: string; status: Status };
+type Item = { key: string; file: File; url?: string; problem?: string; note?: string; status: Status };
+
+const TRIES = 4;
 
 /** Checks the file's first bytes, so a renamed RAW or HEIC file is caught before upload. The server checks again. */
 async function sniff(file: File): Promise<"image/jpeg" | "image/png" | null> {
@@ -30,6 +32,7 @@ export function UploadView({ boards, albums, isAdmin, initialBoard }: { boards: 
   const [error, setError] = useState("");
   const input = useRef<HTMLInputElement>(null);
   const ready = items.filter((i) => i.status === "ready" && !i.problem);
+  const failed = items.filter((i) => i.status === "failed");
   const finished = items.length > 0 && items.every((i) => i.problem || ["done", "duplicate", "failed"].includes(i.status));
   const toGallery = target === "__gallery";
 
@@ -46,7 +49,7 @@ export function UploadView({ boards, albums, isAdmin, initialBoard }: { boards: 
     setItems((cur) => [...cur, ...next.filter((n) => !cur.some((c) => c.key === n.key))]);
   };
 
-  const run = async (form: FormData) => {
+  const run = async (form: FormData, todo: Item[] = ready) => {
     if (!target) return setError("Pick where these photos should go.");
     setError("");
     setRunning(true);
@@ -56,30 +59,51 @@ export function UploadView({ boards, albums, isAdmin, initialBoard }: { boards: 
       album: toGallery ? String(form.get("album") || "").trim() || undefined : undefined,
       uploadedByName: String(form.get("by") || "").trim() || undefined,
     };
+    const presign = (files: Item[]) => api<{ uploads: { key: string; url: string }[] }>("/api/uploads", {
+      method: "POST",
+      json: { ...common, files: files.map((b) => ({ name: b.file.name, size: b.file.size, type: b.file.type || "image/jpeg" })) },
+    }).then((r) => r.uploads);
+
+    // Home connections drop now and then, so each file gets a few tries, each with a fresh upload link.
+    const send = async (item: Item, first: { key: string; url: string } | undefined) => {
+      let up = first;
+      for (let attempt = 1; ; attempt++) {
+        try {
+          up ??= (await presign([item]))[0];
+          patch(item.key, { status: "uploading", problem: undefined });
+          const put = await fetch(up.url, { method: "PUT", body: item.file, headers: { "Content-Type": item.file.type || "image/jpeg" } });
+          if (!put.ok) throw new Error(`Storage answered ${put.status}`);
+          return up;
+        } catch {
+          if (attempt >= TRIES) throw new Error(`Couldn't reach the photo storage after ${TRIES} tries. Press Retry failed.`);
+          patch(item.key, { status: "uploading", problem: undefined, note: `Connection dropped, trying again (${attempt + 1} of ${TRIES})…` });
+          await new Promise((r) => setTimeout(r, 3000 * attempt));
+          up = undefined;
+        }
+      }
+    };
+
     try {
-      for (let i = 0; i < ready.length; i += 10) {
-        const batch = ready.slice(i, i + 10);
-        const { uploads } = await api<{ uploads: { key: string; url: string }[] }>("/api/uploads", {
-          method: "POST",
-          json: { ...common, files: batch.map((b) => ({ name: b.file.name, size: b.file.size, type: b.file.type || "image/jpeg" })) },
-        });
-        // Three at a time keeps a home connection responsive.
+      for (let i = 0; i < todo.length; i += 10) {
+        const batch = todo.slice(i, i + 10);
+        // If handing out links fails, each file asks for its own link inside send().
+        const uploads = await presign(batch).catch(() => [] as { key: string; url: string }[]);
         const queue = batch.map((item, j) => ({ item, up: uploads[j] }));
-        await Promise.all(Array.from({ length: 3 }, async () => {
+        // Two at a time keeps a home connection steady.
+        await Promise.all(Array.from({ length: 2 }, async () => {
           for (let next = queue.shift(); next; next = queue.shift()) {
-            const { item, up } = next;
+            const { item } = next;
             try {
-              patch(item.key, { status: "uploading" });
-              const put = await fetch(up.url, { method: "PUT", body: item.file, headers: { "Content-Type": item.file.type || "image/jpeg" } });
-              if (!put.ok) throw new Error("The upload was interrupted. Try again.");
-              patch(item.key, { status: "processing" });
+              const up = await send(item, next.up);
+              patch(item.key, { status: "processing", note: undefined });
               const r = await api<{ duplicate: boolean }>("/api/uploads/complete", {
                 method: "POST",
                 json: { ...common, key: up.key, name: item.file.name, lastModified: item.file.lastModified },
               });
               patch(item.key, { status: r.duplicate ? "duplicate" : "done" });
             } catch (e) {
-              patch(item.key, { status: "failed", problem: (e as Error).message });
+              const msg = (e as Error).message;
+              patch(item.key, { status: "failed", note: undefined, problem: /networkerror|failed to fetch|load failed/i.test(msg) ? "The connection dropped. Press Retry failed." : msg });
             }
           }
         }));
@@ -117,7 +141,7 @@ export function UploadView({ boards, albums, isAdmin, initialBoard }: { boards: 
               <li key={i.key} className={i.problem ? "is-bad" : i.status === "done" || i.status === "duplicate" ? "is-done" : ""}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {i.url ? <img src={i.url} alt="" /> : <span className="thumb-x" aria-hidden="true">!</span>}
-                <span className="up-name">{i.file.name}<span className="meta">{i.problem ?? (statusText[i.status] || formatBytes(i.file.size))}</span></span>
+                <span className="up-name">{i.file.name}<span className="meta">{i.problem ?? i.note ?? (statusText[i.status] || formatBytes(i.file.size))}</span></span>
                 {i.status === "ready" && !running && (
                   <button type="button" className="btn btn-quiet" onClick={() => setItems((c) => c.filter((x) => x.key !== i.key))}>Remove</button>
                 )}
@@ -145,8 +169,21 @@ export function UploadView({ boards, albums, isAdmin, initialBoard }: { boards: 
           <button type="submit" className="btn btn-accent" disabled={!ready.length || running}>
             {running ? "Uploading…" : `Upload ${ready.length || ""} ${ready.length === 1 ? "photo" : "photos"}`}
           </button>
+          {failed.length > 0 && !running && (
+            <button
+              type="button"
+              className="btn"
+              onClick={(e) => {
+                const retry = failed.map((i) => ({ ...i, status: "ready" as const, problem: undefined }));
+                setItems((cur) => cur.map((i) => retry.find((r) => r.key === i.key) ?? i));
+                run(new FormData(e.currentTarget.form!), retry);
+              }}
+            >
+              Retry failed ({failed.length})
+            </button>
+          )}
           {error && <p className="form-error" role="alert">{error}</p>}
-          {finished && !running && target && (
+          {finished && !failed.length && !running && target && (
             <p className="notice" role="status">
               Done. <Link href={toGallery ? "/" : `/boards/${target}`}>{toGallery ? "See the gallery" : "See the board"}</Link>
             </p>
